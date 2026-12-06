@@ -1,0 +1,97 @@
+---
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  houseNumber: string;
+  street: string;
+  year: number;
+}
+
+const { houseNumber, street, year } = Astro.props;
+const popoverId = "calendar-" + encodeURIComponent(street) + "-" + houseNumber;
+const calendarUrl = "/green-bin-schedule/calendar/" + encodeURIComponent(street) + "/" + houseNumber + ".ics";
+const filename = "green-bin-" + houseNumber + "-" + year + ".ics";
+---
+
+<button
+  type="button"
+  popovertarget={popoverId}
+  aria-label="Add to calendar"
+  title="Add to calendar"
+  class="calendar-trigger inline-grid size-8 shrink-0 place-items-center rounded hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white print:hidden"
+>
+  <Icon name="bx:calendar-plus" class="size-5" aria-hidden="true" />
+</button>
+<div
+  id={popoverId}
+  popover="auto"
+  data-pickup-calendar
+  class="rounded-lg border border-slate-200 bg-white p-1 text-slate-900 shadow-lg dark:border-slate-600 dark:bg-slate-800 dark:text-slate-50 print:hidden"
+>
+  <a
+    href={calendarUrl}
+    download={filename}
+    class="block rounded px-3 py-2 text-sm hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-500 dark:hover:bg-slate-700"
+  >
+    Add to calendar
+  </a>
+</div>
+<a
+  href={calendarUrl}
+  download={filename}
+  aria-label="Add to calendar"
+  title="Add to calendar"
+  class="calendar-download size-8 shrink-0 place-items-center rounded hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+>
+  <Icon name="bx:calendar-plus" class="size-5" aria-hidden="true" />
+</a>
+
+<style>
+  [data-pickup-calendar] {
+    inline-size: max-content;
+    max-inline-size: calc(100vw - 1rem);
+    max-block-size: calc(100dvh - 1rem);
+    overflow: auto;
+  }
+
+  @supports (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) {
+    [data-pickup-calendar] {
+      inset: auto;
+      margin: 0.25rem 0;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline,
+        --pickup-calendar-below,
+        --pickup-calendar-above;
+    }
+
+    @position-try --pickup-calendar-below {
+      position-area: block-end span-all;
+      justify-self: center;
+    }
+
+    @position-try --pickup-calendar-above {
+      position-area: block-start span-all;
+      justify-self: center;
+    }
+  }
+
+  .calendar-download {
+    display: none;
+  }
+
+  @supports not selector(:popover-open) {
+    .calendar-trigger,
+    [data-pickup-calendar] {
+      display: none;
+    }
+
+    @media screen {
+      .calendar-download {
+        display: inline-grid;
+      }
+    }
+  }
+</style>
