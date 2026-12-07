@@ -1,8 +1,9 @@
 ---
 import Container from "@components/container.astro";
+import PickupCalendarMenu from "@components/pickup-calendar-menu.astro";
 import Layout from "@layouts/Layout.astro";
 import Sectionhead from "@components/sectionhead.astro";
-import { GreenBinPickupDates, ParticipantsPerStreet, SchedulePerStreet, year } from "@utils/green-bin-schedule-builder";
+import { GreenBinPickupDates, GreenBinWashDates, ParticipantsPerStreet, Streets, year } from "@utils/green-bin-schedule-builder";
 import { formatCompactDate, formatWeekdayShort } from "@utils/date-builders";
 ---
 
@@ -17,8 +18,9 @@ import { formatCompactDate, formatWeekdayShort } from "@utils/date-builders";
       <ol class="list-inside space-y-4 text-gray-700 dark:text-gray-300 print:space-y-2 print:text-xs">
         <li>
           <strong class="text-gray-900 dark:text-white">Pickup Schedule:</strong>
-          Green bin collection occurs every <strong class="text-gray-900 dark:text-white">Tuesday</strong>, unless preceded by a holiday Monday. In such
-          cases, collection is shifted to <u><strong class="text-gray-900 dark:text-white">Wednesday</strong></u>.
+          Green bin collection is usually on <strong class="text-gray-900 dark:text-white">Tuesday</strong>.
+          <u><strong class="text-gray-900 dark:text-white">Wednesday</strong></u> dates are underlined.
+          The green bin is collected weekly, including weeks without a G on Burnaby's calendar.
         </li>
         <li>
           <strong class="text-gray-900 dark:text-white">Placement Time:</strong>
@@ -43,18 +45,16 @@ import { formatCompactDate, formatWeekdayShort } from "@utils/date-builders";
     </div>
     <hr class="my-5 print:hidden dark:border-gray-700" />
     <div class="py-6 print:py-3">
-      {
-        Object.entries(SchedulePerStreet).map(([streetName]) => {
-          const seenMonths = new Set();
-          return (
-            <div>
-              <div class="prose dark:prose-invert">
-                <h3 class="text-3xl print:text-2xl print:-ml-3">{streetName} Place</h3>
-              </div>
+      {Streets.map((streetName) => {
+        return (
+          <div>
+            <div class="prose dark:prose-invert">
+              <h3 class="text-3xl print:text-2xl print:-ml-3">{streetName} Place</h3>
+            </div>
+            <div class="schedule-scroll relative my-4 -ml-3 w-screen lg:ml-0 lg:w-auto print:my-2">
               <div
                 class:list={[
-                  "my-4",
-                  "print:my-2",
+                  "schedule-grid",
                   "grid",
                   "gap-1",
                   "lg:gap-3",
@@ -62,23 +62,19 @@ import { formatCompactDate, formatWeekdayShort } from "@utils/date-builders";
                   "md:grid-cols-8",
                   "lg:grid-cols-8",
                   "overflow-x-auto",
-                  "lg:w-auto",
-                  "w-screen",
-                  "lg:ml-0",
-                  "-ml-3",
                 ]}
               >
                 {ParticipantsPerStreet[streetName].map((houseNumber) => {
                   return (
-                    <div class="py-1 print:py-0 text-center bg-slate-500 text-slate-50">
-                      <strong class="text-2xl print:text-xl slashed-zero lining-nums">{houseNumber}</strong>
+                    <div class="flex items-center justify-center gap-1 py-1 print:py-0 bg-slate-500 text-slate-50">
+                      <strong class="text-xl slashed-zero lining-nums">{houseNumber}</strong>
+                      <PickupCalendarMenu houseNumber={houseNumber} street={streetName} year={year} />
                     </div>
                   );
                 })}
                 {GreenBinPickupDates.map((date) => {
                   const d = new Date(`${date}T00:00:00-08:00`);
-                  const isWashDay = !seenMonths.has(d.getMonth());
-                  seenMonths.add(d.getMonth());
+                  const isWashDay = GreenBinWashDates.has(date);
 
                   const weekDay = formatWeekdayShort(d);
                   return (
@@ -113,12 +109,66 @@ import { formatCompactDate, formatWeekdayShort } from "@utils/date-builders";
                 })}
               </div>
             </div>
-          );
-        })
-      }
+          </div>
+        );
+      })}
     </div>
     <div class="print:hidden">
       <p class="text-slate-500 dark:text-gray-400 mt-2 leading-relaxed">Thank you for your cooperation!</p>
     </div>
   </Container>
 </Layout>
+
+<style>
+  @media screen {
+    @supports (animation-timeline: scroll()) and (timeline-scope: --schedule-columns) {
+      .schedule-scroll {
+        --schedule-edge-color: rgb(15 23 42 / 28%);
+        timeline-scope: --schedule-columns;
+      }
+
+      :global(.dark) .schedule-scroll {
+        --schedule-edge-color: rgb(0 0 0 / 58%);
+      }
+
+      .schedule-grid {
+        scroll-timeline: --schedule-columns inline;
+        scroll-padding-inline: 1rem;
+      }
+
+      .schedule-scroll::before,
+      .schedule-scroll::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        z-index: 1;
+        inline-size: 1rem;
+        pointer-events: none;
+        opacity: 0;
+        animation-name: show-schedule-edge;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --schedule-columns;
+      }
+
+      .schedule-scroll::before {
+        inset-inline-start: 0;
+        background: linear-gradient(to right, var(--schedule-edge-color), transparent);
+        animation-range: 0% 5%;
+      }
+
+      .schedule-scroll::after {
+        inset-inline-end: 0;
+        background: linear-gradient(to left, var(--schedule-edge-color), transparent);
+        animation-direction: reverse;
+        animation-range: 95% 100%;
+      }
+
+      @keyframes show-schedule-edge {
+        to {
+          opacity: 1;
+        }
+      }
+    }
+  }
+</style>
